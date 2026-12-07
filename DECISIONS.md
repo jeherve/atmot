@@ -223,6 +223,12 @@ documented interpretation was needed.
     `@atcute/identity-resolver@^2` (newer than the spec's illustrative snippets; the API used is
     equivalent).
 
+19a. **The production build ships no source maps.** A map embeds the full source of every bundled
+    module, including dependency code the minifier drops. `@atcute/oauth-crypto`'s PEM helpers
+    are such code, and their `-----BEGIN PRIVATE KEY-----` text makes Spacefast's secret scanner
+    refuse the deploy. There is no key in them, but the source is public on GitHub anyway, so the
+    maps bought little beyond source-mapped stack traces in production.
+
 ## PWA / installability
 
 20. **Manifest-only PWA — deliberately no service worker.** The app is installable

@@ -7,7 +7,9 @@ const SERVER_PORT = 12520;
 
 export default defineConfig({
   server: { host: SERVER_HOST, port: SERVER_PORT },
-  build: { target: 'es2022', sourcemap: true },
+  // No source maps: a map embeds dependency source the minifier drops, and the
+  // PEM text in it trips the host's secret scanner. See DECISIONS.md (#19a).
+  build: { target: 'es2022', sourcemap: false },
   plugins: [
     {
       // Wires the OAuth client_id / redirect_uri into the build.
