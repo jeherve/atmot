@@ -13,7 +13,7 @@ import { t } from '../i18n.js';
 import { isAllowedGuess, accentedForm } from '../engine/words.js';
 import { buildShareText, composeIntentUrl } from '../engine/share.js';
 import { loadGame, applyGuess, isFinished, toGameResult, type GameState } from '../state/game.js';
-import { el, mount } from '../ui/dom.js';
+import { el, mount, isEditableTarget } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { renderHeader } from '../ui/header.js';
 import { renderBoard } from '../ui/board.js';
@@ -39,7 +39,9 @@ export function renderTileView(root: HTMLElement, initialLang: Lang): void {
       ctx.lang = lang;
       start();
     },
-    navigate: () => start(),
+    // The only in-app link a tile sees is the header wordmark: the tile is
+    // already on its one view, so following it does nothing.
+    navigate: () => {},
     rerender: () => start(),
     signInWith: async () => {},
     signOut: async () => {},
@@ -174,6 +176,7 @@ export function renderTileView(root: HTMLElement, initialLang: Lang): void {
 
   const onKey = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (isEditableTarget(e.target)) return;
     if (e.key === 'Enter') submit();
     else if (e.key === 'Backspace') backspace();
     else if (/^[a-zA-Z]$/.test(e.key)) typeLetter(e.key);

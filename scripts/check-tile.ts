@@ -13,7 +13,7 @@
  *
  * Run by `npm run build:tile`; exits non-zero on the first kind of problem.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { decodeAnswers } from '../src/engine/obfuscate.ts';
@@ -47,11 +47,13 @@ for (const { rel } of files) {
 }
 if (!files.some((f) => f.rel === 'index.html')) problems.push('index.html is missing');
 
-const manifest = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')) as {
+const manifestPath = join(OUT, 'manifest.json');
+const manifest = (existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {}) as {
   name?: string;
   description?: string;
   icons?: Array<{ src: string }>;
 };
+if (!existsSync(manifestPath)) problems.push('manifest.json is missing');
 if (!manifest.name) problems.push('manifest.json has no name');
 if (!manifest.description) problems.push('manifest.json has no description');
 for (const icon of manifest.icons ?? []) {
@@ -73,7 +75,8 @@ for (const data of [en, fr]) {
   const answers = decodeAnswers(data.answersEnc);
   for (let i = 0; i + RUN <= answers.length; i++) {
     const run = answers.slice(i, i + RUN);
-    const pattern = new RegExp(run.join('[^A-Za-z]{1,8}'), 'i');
+    // Any separator, including none: a concatenated list reads just as easily.
+    const pattern = new RegExp(run.join('[^A-Za-z]{0,8}'), 'i');
     const hit = texts.find(({ text }) => pattern.test(text));
     if (hit) {
       problems.push(`${hit.rel} holds ${data.lang} answers #${i + 1}–${i + RUN} in readable order`);
