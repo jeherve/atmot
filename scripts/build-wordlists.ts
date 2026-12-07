@@ -425,3 +425,4 @@ async function buildFrench(): Promise<void> {
 await buildEnglish();
 await buildFrench();
 console.log('done.');
+console.log('If the lists changed, republish the Web Tile: see "Web Tile" in README.md.');
