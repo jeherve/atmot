@@ -1,0 +1,17 @@
+{
+  "name": "AT Mot",
+  "short_name": "AT Mot",
+  "description": "A daily five-letter word game in English and French. Guess the word in six tries, then share your grid. Sign in at atmot.herve.bzh to save your streak and see the leaderboard.",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }],
+  "categories": ["games"],
+  "background_color": "#0e1116",
+  "theme_color": "#f7f8fa",
+  "sizing": {
+    "width": 440,
+    "height": 820,
+    "minWidth": 320,
+    "minHeight": 480,
+    "maxWidth": 600,
+    "fit": "height"
+  }
+}

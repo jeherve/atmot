@@ -1,0 +1,13 @@
+/*
+ * The tile's height follows its content (`sizing.fit: "height"` in the
+ * manifest), and the runtime measures the root element. A root held to the
+ * viewport's height has no content height of its own, so release it.
+ */
+html,
+body {
+  height: auto;
+}
+
+#app {
+  min-height: 0;
+}

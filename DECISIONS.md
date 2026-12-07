@@ -261,3 +261,28 @@ documented interpretation was needed.
     reveals no day mapping); (b) French answer words that carry accents remain
     individually visible as keys in the plaintext `accents` display map — but not
     their day-order, so the daily mapping stays hidden.
+
+## Web Tile
+
+24. **AT Mot also ships as a [Web Tile](https://webtil.es), a second build of the same game.**
+    A tile runs in a sandbox with no network, no popups and storage wiped on every load, so
+    OAuth, saving results, the leaderboard and posting from the player's repo cannot work there.
+    `npm run build:tile` builds `tile/index.html` → `src/tile/main.ts` instead: today's puzzle,
+    the board, the keyboard and the share grid, with plain links out to the full site and to the
+    Bluesky composer (the tile runtime hands those to its host). It reuses the engine, game state
+    and UI widgets; nothing under `src/atproto/` is imported. Three consequences:
+    - **Everything published is public and permanent.** The output is an allowlist (the Vite
+      bundle plus the files named in `vite.tile.config.ts`, no source maps), and
+      `scripts/check-tile.ts` refuses it if it holds unexpected files, names a host other than
+      the site, Bluesky and the word-list sources, or holds three consecutive answers in
+      readable order. The answer list stays obfuscated exactly as on the site (21): the tile
+      exposes nothing the site's own bundle doesn't, but a published tile cannot be recalled
+      the way a deploy can be replaced, so a future change to the obfuscation would not reach
+      copies already published.
+    - **A published tile is a snapshot of the word lists.** Curating answers (22, 23) changes
+      the site on the next deploy, but a tile keeps serving the old sequence until it is
+      published again, and its players would get a different word from the site's. Republish
+      the tile whenever `src/data/words.*.json` changes.
+    - **Progress does not survive a reload.** Storage starts empty on each load, so an
+      unfinished game, the language and colour-blind mode reset. The first-visit help modal is
+      not shown automatically for the same reason: it would open every time.
