@@ -4,7 +4,7 @@
  * A published tile is public and stays readable after it is deleted, so this
  * refuses an output that holds anything it shouldn't:
  *   - files beyond the expected kinds (source maps, stray JSON, dotfiles);
- *   - URLs to hosts the tile has no reason to name: a tile cannot reach the
+ *   - URLs (http, https, ws, wss) to hosts the tile has no reason to name: it cannot reach the
  *     network, so another host means network code was bundled by mistake;
  *   - the daily-answer sequence in readable form. The list ships obfuscated
  *     (src/engine/obfuscate.ts); every answer is also in the alphabetical
@@ -63,7 +63,7 @@ const texts = files
   .map((f) => ({ rel: f.rel, text: readFileSync(f.path, 'utf8') }));
 
 for (const { rel, text } of texts) {
-  for (const match of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
+  for (const match of text.matchAll(/(?:https?|wss?):\/\/([a-z0-9.-]+)/gi)) {
     const host = match[1]!.toLowerCase();
     if (!ALLOWED_HOSTS.has(host)) problems.push(`${rel} names an unexpected host: ${host}`);
   }
