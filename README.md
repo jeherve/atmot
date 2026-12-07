@@ -129,6 +129,9 @@ players were served.
 > The build refuses to run otherwise — puzzles between the frozen point and today are live but
 > unguarded, and curating past them would move words players have already seen.
 
+Changing the lists also means **republishing the [Web Tile](#web-tile)**, which keeps serving the
+sequence it was published with.
+
 ## Develop
 
 ```sh
@@ -153,7 +156,8 @@ AT Mot requests **granular OAuth scopes** (least privilege) rather than the broa
 
 The site is hosted on [Spacefast](https://spacefast.com), connected to the
 [GitHub repository](https://github.com/jeherve/atmot). Every push to `trunk` triggers a build and
-publishes it to production. There is no manual deploy step. Pushes to other branches don't build.
+publishes it to production. There is no manual deploy step for the site; the [Web Tile](#web-tile)
+is published separately, by hand. Pushes to other branches don't build.
 
 The build settings live on the Space's source connection (dashboard: **Builds → Build settings**):
 
@@ -170,6 +174,10 @@ The build settings live on the Space's source connection (dashboard: **Builds �
 
 Build logs are on the Space's **Builds** page, or `sf builds ls --space atmot` with the
 [Spacefast CLI](https://spacefast.com/docs/cli).
+
+Spacefast scans the build output for secrets and refuses to publish when something looks like
+one. That is why the build ships no source maps: they embed dependency code containing PEM
+headers (DECISIONS.md #19a).
 
 `public/_redirects` provides the SPA history fallback so the `/p/<lang>/<n>` permalinks resolve to
 real pages. No origin server or environment variables are required for core gameplay.
