@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildShareText,
+  composeIntentUrl,
   buildShareFacets,
   assembleShareText,
   defaultShareNote,
@@ -82,6 +83,18 @@ describe('custom share message', () => {
   it('buildShareText (Copy grid) uses the bare header, without the hashtag', () => {
     expect(buildShareText(win)).toBe(assembleShareText(win, shareHeader(win)));
     expect(buildShareText(win)).not.toContain('#');
+  });
+
+  // The tile cannot post for the player, so this link is its only share path:
+  // the composer must get the same note, grid and permalink the in-app post has.
+  it('composeIntentUrl prefills the Bluesky composer with the full share post', () => {
+    const url = new URL(composeIntentUrl(win));
+    expect(url.origin + url.pathname).toBe('https://bsky.app/intent/compose');
+    expect(url.searchParams.get('text')).toBe(
+      'AT Mot 412 (FR) 4/6 #puzzlesurf\n\n' +
+        '⬛🟨⬛⬛🟨\n⬛🟩⬛🟨⬛\n🟩🟩⬛🟨🟨\n🟩🟩🟩🟩🟩\n\n' +
+        'https://atmot.herve.bzh/p/fr/412',
+    );
   });
 
   it('buildShareFacets recomputes byte offsets for a custom note', () => {

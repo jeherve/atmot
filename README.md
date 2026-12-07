@@ -174,6 +174,35 @@ Build logs are on the Space's **Builds** page, or `sf builds ls --space atmot` w
 `public/_redirects` provides the SPA history fallback so the `/p/<lang>/<n>` permalinks resolve to
 real pages. No origin server or environment variables are required for core gameplay.
 
+## Web Tile
+
+AT Mot is also built as a [Web Tile](https://webtil.es), so it can run inside hosts such as
+[appmosphe.re](https://appmosphe.re). Tiles are sandboxed: no network, no sign-in, and nothing
+kept between loads. The tile build is the game alone (today's puzzle, the board and the share
+grid), with links to the full site for saving results and the leaderboard, and to the Bluesky
+composer for sharing. See DECISIONS.md (#24).
+
+```sh
+npm run dev:tile     # http://127.0.0.1:12521
+npm run build:tile   # typecheck + build into dist-tile/ + safety check
+```
+
+`build:tile` ends with `scripts/check-tile.ts`, which refuses an output holding unexpected files,
+remote hosts, or the daily-answer sequence in readable order. Everything in a published tile is
+public and stays readable after it is deleted.
+
+Publish with [`atile`](https://www.npmjs.com/package/@dasl/atile), logged in with an
+[app password](https://bsky.app/settings/app-passwords):
+
+```sh
+npm install -g @dasl/atile
+atile login <handle>
+atile publish -s dist-tile   # -s updates the same record on later publishes
+```
+
+> **Republish the tile whenever `src/data/words.*.json` changes.** A published tile is a snapshot:
+> until it is republished, its players get the old answer sequence, not the site's.
+
 ## License
 
 Dual-licensed under **MIT** OR **Apache-2.0** (mirroring atproto), at your option. See

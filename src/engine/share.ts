@@ -160,3 +160,14 @@ export function countGraphemes(text: string): number {
   const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   return Array.from(seg.segment(text)).length;
 }
+
+/**
+ * A Bluesky composer link prefilled with the same text the in-app share posts
+ * (note, grid, permalink). Used where the app cannot write to the player's repo
+ * itself, such as the Web Tile build. Like every share, it carries tile colours
+ * only, never the answer.
+ */
+export function composeIntentUrl(result: GameResult): string {
+  const text = assembleShareText(result, defaultShareNote(result));
+  return `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`;
+}

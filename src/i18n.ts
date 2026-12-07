@@ -48,6 +48,13 @@ interface Strings {
   sharing: string;
   copyResult: string;
   copied: string;
+  /** The clipboard is unavailable (e.g. inside a sandboxed tile). */
+  copyBlocked: string;
+  /** Opens the Bluesky composer prefilled with the share text (tile build). */
+  postToBluesky: string;
+  /** Tile build: points to the full site, where results are saved. */
+  tileFullGame: string;
+  tileOpenSite: string;
   savedToPds: string;
   savingToPds: string;
   /** Prefix for a failed result write; the PDS's own reason is appended. */
@@ -122,6 +129,10 @@ const EN: Strings = {
   sharing: 'Sharing…',
   copyResult: 'Copy grid',
   copied: 'Copied ✓',
+  copyBlocked: 'Copying is blocked here. Select the grid to copy it.',
+  postToBluesky: 'Post on Bluesky',
+  tileFullGame: 'Sign in on the full site to save your streak and see today’s leaderboard.',
+  tileOpenSite: 'Open atmot.herve.bzh',
   savedToPds: 'Saved to your PDS ✓',
   savingToPds: 'Saving to your PDS…',
   saveFailed: 'Your PDS refused to save this result —',
@@ -193,6 +204,10 @@ const FR: Strings = {
   sharing: 'Partage…',
   copyResult: 'Copier la grille',
   copied: 'Copié ✓',
+  copyBlocked: 'La copie est bloquée ici. Sélectionnez la grille pour la copier.',
+  postToBluesky: 'Publier sur Bluesky',
+  tileFullGame: 'Connectez-vous sur le site complet pour enregistrer votre série et voir le classement du jour.',
+  tileOpenSite: 'Ouvrir atmot.herve.bzh',
   savedToPds: 'Enregistré sur votre PDS ✓',
   savingToPds: 'Enregistrement sur votre PDS…',
   saveFailed: 'Votre PDS a refusé d’enregistrer ce résultat —',

@@ -25,15 +25,15 @@ function storageKey(lang: Lang, puzzleNumber: number): string {
 
 export function loadGame(lang: Lang, puzzleNumber: number): GameState {
   const answer = dailyAnswer(lang, puzzleNumber);
-  const raw = localStorage.getItem(storageKey(lang, puzzleNumber));
-  if (raw) {
-    try {
+  try {
+    const raw = localStorage.getItem(storageKey(lang, puzzleNumber));
+    if (raw) {
       const saved = JSON.parse(raw) as { guesses: string[] };
       const guesses = Array.isArray(saved.guesses) ? saved.guesses.slice(0, MAX_GUESSES) : [];
       return { lang, puzzleNumber, answer, guesses, status: deriveStatus(guesses, answer) };
-    } catch {
-      /* fall through to a fresh game */
     }
+  } catch {
+    /* unreadable save, or storage unavailable: start a fresh game */
   }
   return { lang, puzzleNumber, answer, guesses: [], status: 'playing' };
 }
@@ -45,10 +45,14 @@ function deriveStatus(guesses: string[], answer: string): GameStatus {
 }
 
 function save(state: GameState): void {
-  localStorage.setItem(
-    storageKey(state.lang, state.puzzleNumber),
-    JSON.stringify({ guesses: state.guesses }),
-  );
+  try {
+    localStorage.setItem(
+      storageKey(state.lang, state.puzzleNumber),
+      JSON.stringify({ guesses: state.guesses }),
+    );
+  } catch {
+    /* storage unavailable: the game still plays, it just won't survive a reload */
+  }
 }
 
 /** Append a (normalized) guess. Caller must validate it's allowed first. */

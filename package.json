@@ -8,7 +8,9 @@
   "homepage": "https://atmot.herve.bzh",
   "scripts": {
     "dev": "vite",
+    "dev:tile": "vite --config vite.tile.config.ts",
     "build": "npm run typecheck && vite build",
+    "build:tile": "npm run typecheck && vite build --config vite.tile.config.ts && tsx scripts/check-tile.ts",
     "build:words": "tsx scripts/build-wordlists.ts",
     "preview": "vite preview",
     "test": "vitest run",
