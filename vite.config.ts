@@ -7,7 +7,7 @@ const SERVER_PORT = 12520;
 
 export default defineConfig({
   server: { host: SERVER_HOST, port: SERVER_PORT },
-  build: { target: 'es2022', sourcemap: true },
+  build: { target: 'es2022', sourcemap: false },
   plugins: [
     {
       // Wires the OAuth client_id / redirect_uri into the build.
