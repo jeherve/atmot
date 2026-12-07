@@ -196,9 +196,16 @@ Publish with [`atile`](https://www.npmjs.com/package/@dasl/atile), logged in wit
 
 ```sh
 npm install -g @dasl/atile
-atile login <handle>
-atile publish -s dist-tile   # -s updates the same record on later publishes
+atile login atmot.herve.bzh   # in a terminal: the app password prompt needs one
+npm run build:tile
+atile publish -u atmot.herve.bzh -t 3n44bmefcek2n -y dist-tile
 ```
+
+The tile lives on the `atmot.herve.bzh` account, at
+`at://did:plc:cicryqvtis34mphoinyeixmr/ing.dasl.masl/3n44bmefcek2n`
+([appmosphe.re](https://appmosphe.re/@did:plc:cicryqvtis34mphoinyeixmr/3n44bmefcek2n)).
+`-t` reuses that record, so a republish updates the tile in place; without it, `atile` creates a
+new tile.
 
 > **Republish the tile whenever `src/data/words.*.json` changes.** A published tile is a snapshot:
 > until it is republished, its players get the old answer sequence, not the site's.
