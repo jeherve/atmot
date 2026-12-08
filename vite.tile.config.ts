@@ -32,12 +32,57 @@ function tileFiles(): Plugin {
   };
 }
 
+/**
+ * Dev server only: a stand-in for the data channel the tile loader serves, so
+ * saving through a host can be tried locally. Open the tile with `?host=save`
+ * (the host saves), `?host=decline` or `?host=not-allowed`; without `?host` it
+ * offers nothing, like a host that cannot save. Never part of the build.
+ */
+const DEV_HOST = `
+const mode = new URLSearchParams(location.search).get('host');
+const handlers = [];
+const deliver = (payload, ms) => setTimeout(() => handlers.forEach((h) => h(payload)), ms);
+export function addDataHandler(h) { handlers.push(h); }
+export function listen() {}
+export function sendData(payload) {
+  console.info('[dev host] received', payload);
+  if (!mode) return;
+  if (payload.kind === 'hello') deliver({ kind: 'can-save', collections: ['bzh.herve.atmot.result'] }, 200);
+  if (payload.kind !== 'write-record') return;
+  const { id } = payload;
+  deliver({ kind: 'write-record-status', id, state: 'asking' }, 300);
+  if (mode === 'save') {
+    deliver({ kind: 'write-record-status', id, state: 'saving' }, 1500);
+    deliver({ kind: 'write-record-result', id, ok: true, handle: 'player.example' }, 2500);
+  } else {
+    deliver({ kind: 'write-record-result', id, ok: false, error: mode === 'decline' ? 'declined' : mode }, 1500);
+  }
+}
+`;
+
+function devHost(): Plugin {
+  return {
+    name: 'atmot-tile-dev-host',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/.well-known/web-tiles/data.js', (_req, res) => {
+        res.setHeader('Content-Type', 'text/javascript');
+        res.end(DEV_HOST);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   root: fromRoot('tile'),
   // The dev server serves the fonts and icon from public/; the build copies
   // only the files listed above.
   publicDir: command === 'serve' ? fromRoot('public') : false,
   base: './',
+  // tile/index.html loads ../src/tile/main.ts, which the dev server asks for as
+  // /src/…, under the root; point that back at the real src/ (the build resolves
+  // the path itself).
+  resolve: command === 'serve' ? { alias: [{ find: /^\/src\//, replacement: `${fromRoot('src')}/` }] } : {},
   server: { host: '127.0.0.1', port: 12521 },
   build: {
     outDir: fromRoot('dist-tile'),
@@ -45,5 +90,5 @@ export default defineConfig(({ command }) => ({
     target: 'es2022',
     sourcemap: false,
   },
-  plugins: [tileFiles()],
+  plugins: [tileFiles(), devHost()],
 }));

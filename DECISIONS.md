@@ -292,3 +292,28 @@ documented interpretation was needed.
     - **Progress does not survive a reload.** Storage starts empty on each load, so an
       unfinished game, the language and colour-blind mode reset. The first-visit help modal is
       not shown automatically for the same reason: it would open every time.
+
+25. **The tile saves through its host, and stats are rebuilt from results.** A tile cannot sign
+    in, so it asks the app hosting it to write the result record to the player's account, over
+    the Web Tiles data channel (`src/tile/hostSave.ts`). The messages are the convention mu
+    advent, Raku and Cosmic Junkyard share, not part of the spec: the tile says `hello`, a host
+    that can save answers `can-save` with the collections it will write, and only then does the
+    end screen offer "Save to my account". The tile sends `write-record` with the same
+    `bzh.herve.atmot.result` record the site writes (colours only) under its write-once
+    `<lang>-<puzzleNumber>` key; the host asks the player, writes it, and reports back. Nothing
+    the host sends is trusted beyond what the card shows: only saves the tile asked for change,
+    into known states, and a handle that isn't one is dropped. With no such host, the card says
+    plainly that a game played in the tile isn't saved, and links to the site.
+    - **Stats are derived, not accumulated.** A host writes the result and never the stats
+      record, so a streak advanced one game at a time would break on the first game saved
+      elsewhere. The site rebuilds stats from every result in the player's repo
+      (`statsFromResults`, `syncStats`) after each game it records and on sign-in, and writes the
+      stats record only when the numbers changed (it is still the declaration record, 2).
+      Results are replayed in puzzle order, so stats no longer depend on the order games were
+      played in; a listing that fails part-way throws rather than overwrite good stats with
+      partial ones.
+    - **No host saves AT Mot yet.** mu's web app does not answer these messages for any tile at
+      the time of writing (its own advent tile's saving is dormant there too), and Raku saves
+      only for games on its own list. The tile shows the save flow as soon as a host offers it.
+    - `npm run dev:tile` serves a stand-in for the data channel: open the tile with
+      `?host=save`, `?host=decline` or `?host=not-allowed` to try each outcome.

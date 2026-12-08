@@ -187,11 +187,16 @@ real pages. No origin server or environment variables are required for core game
 AT Mot is also built as a [Web Tile](https://webtil.es), so it can run inside hosts such as
 [appmosphe.re](https://appmosphe.re). Tiles are sandboxed: no network, no sign-in, and nothing
 kept between loads. The tile build is the game alone (today's puzzle, the board and the share
-grid), with links to the full site for saving results and the leaderboard, and to the Bluesky
-composer for sharing. See DECISIONS.md (#24).
+grid), with links to the full site for the leaderboard, and to the Bluesky composer for sharing.
+See DECISIONS.md (#24).
+
+A host that can save for the tile gets a **Save to my account** button on the end screen: the
+tile hands it the finished game's result record (colours only) and the host writes it to the
+player's account. Without one, the tile says the game isn't saved and links to the full site.
+The site counts results saved this way in the player's streak. See DECISIONS.md (#25).
 
 ```sh
-npm run dev:tile     # http://127.0.0.1:12521
+npm run dev:tile     # http://127.0.0.1:12521, add ?host=save, ?host=decline or ?host=not-allowed
 npm run build:tile   # typecheck + build into dist-tile/ + safety check
 ```
 
