@@ -8,7 +8,7 @@ import {
   signOut as oauthSignOut,
   type Session,
 } from './atproto/oauth.js';
-import { ensureDeclaration, recordCompletedGame } from './atproto/records.js';
+import { recordCompletedGame, syncStats } from './atproto/records.js';
 import { handleForDid } from './atproto/identity.js';
 import type { Ctx } from './ui/context.js';
 import { renderPlayView } from './ui/playView.js';
@@ -73,14 +73,15 @@ const ctx: Ctx = {
 async function adoptSession(session: Session): Promise<void> {
   ctx.session = session;
   ctx.handle = null;
-  // Create the declaration record (idempotent) so the account is discoverable.
-  void ensureDeclaration(session).catch(() => {});
   // Resolve handle for the UI (best-effort).
   handleForDid(session.did).then((h) => {
     ctx.handle = h.startsWith('did:') ? null : h;
     render();
   });
-  // If a game finished before sign-in, record it now.
+  // If a game finished before sign-in, record it now. Otherwise bring the
+  // stats record up to date with results saved elsewhere (a Web Tile host),
+  // creating it on first sign-in: it is also the declaration that the account
+  // plays AT Mot.
   if (ctx.pendingRecord) {
     const pending = ctx.pendingRecord;
     ctx.pendingRecord = null;
@@ -89,6 +90,8 @@ async function adoptSession(session: Session): Promise<void> {
     } catch {
       /* will be retried on next finish; non-fatal */
     }
+  } else {
+    void syncStats(session).catch(() => {});
   }
 }
 

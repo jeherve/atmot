@@ -10,16 +10,10 @@
  * Reads of other players' records (for the leaderboard) resolve the owner's PDS
  * and fetch over an unauthenticated client.
  */
-import {
-  COLLECTION,
-  STATS_RKEY,
-  resultRkey,
-  puzzleTarget,
-  puzzleDateTime,
-  type Lang,
-} from '../config.js';
-import { TILE_CODE, type GameResult, type TileState } from '../engine/types.js';
-import { computeNextStats, type StatsRecord } from '../engine/stats.js';
+import { COLLECTION, STATS_RKEY, resultRkey, type Lang } from '../config.js';
+import type { GameResult } from '../engine/types.js';
+import { buildResultRecord, type ResultRecord } from '../engine/resultRecord.js';
+import { statsFromResults, sameStats, type StatsRecord } from '../engine/stats.js';
 import {
   assembleShareText,
   defaultShareNote,
@@ -31,37 +25,7 @@ import type { Session } from './oauth.js';
 import { resolveActor, pdsClient } from './identity.js';
 import { asDid, asNsid } from './brands.js';
 
-export interface ResultRecord {
-  $type: 'bzh.herve.atmot.result';
-  lang: string;
-  puzzleNumber: number;
-  puzzleDate: string;
-  solved: boolean;
-  guessCount?: number;
-  grid: Array<{ row: string }>;
-  puzzleTarget: string;
-  createdAt: string;
-}
-
-/** Encode tile rows as the compact `{ row: "GYBBB" }` form (colours only). */
-function encodeGrid(rows: TileState[][]): Array<{ row: string }> {
-  return rows.map((states) => ({ row: states.map((s) => TILE_CODE[s]).join('') }));
-}
-
-export function buildResultRecord(result: GameResult, createdAt: string): ResultRecord {
-  const rec: ResultRecord = {
-    $type: 'bzh.herve.atmot.result',
-    lang: result.lang,
-    puzzleNumber: result.puzzleNumber,
-    puzzleDate: puzzleDateTime(result.puzzleNumber),
-    solved: result.solved,
-    grid: encodeGrid(result.rows),
-    puzzleTarget: puzzleTarget(result.lang as Lang, result.puzzleNumber),
-    createdAt,
-  };
-  if (result.solved && result.guessCount != null) rec.guessCount = result.guessCount;
-  return rec;
-}
+export { buildResultRecord, type ResultRecord };
 
 /**
  * Thrown when an XRPC write is rejected.
@@ -203,35 +167,72 @@ export async function writeStats(session: Session, stats: StatsRecord): Promise<
   if (!res.ok) throw new WriteFailedError('putRecord', COLLECTION.stats, res);
 }
 
+/** The most result records read to rebuild stats: years of daily play in both languages. */
+const MAX_RESULT_PAGES = 50;
+
 /**
- * Persist a completed game: write the immutable result, then advance stats.
- * Only advances stats when the result was newly written (so re-finishing the
- * same puzzle can't double-count). Returns the updated stats.
+ * Every result record in the player's own repo that matches the lexicon.
+ *
+ * Throws when a page cannot be read: stats rebuilt from part of the history
+ * would overwrite good numbers with wrong ones.
+ */
+export async function listMyResults(session: Session): Promise<ResultRecord[]> {
+  const results: ResultRecord[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_RESULT_PAGES; page++) {
+    const res = await session.rpc.get('com.atproto.repo.listRecords', {
+      params: {
+        repo: session.did as `did:${string}:${string}`,
+        collection: COLLECTION.result,
+        limit: 100,
+        ...(cursor ? { cursor } : {}),
+      },
+    });
+    if (!res.ok) throw new WriteFailedError('listRecords', COLLECTION.result, res);
+    for (const rec of res.data.records) {
+      const parsed = parseResultRecord(rec.value);
+      if (parsed) results.push(parsed);
+    }
+    cursor = res.data.cursor;
+    if (!cursor || res.data.records.length === 0) break;
+  }
+  return results;
+}
+
+let statsQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Rebuild the stats record from the player's results, and write it when it
+ * changed (or is missing: it is also the declaration that the account plays
+ * AT Mot). Returns the stats.
+ *
+ * Results saved elsewhere, by a Web Tile host, count from here on. Calls run
+ * one after another, so a rebuild that listed the results before a new one was
+ * written cannot land after, and undo, one that listed it.
+ */
+export function syncStats(session: Session): Promise<StatsRecord> {
+  const run = async (): Promise<StatsRecord> => {
+    const [results, prev] = await Promise.all([listMyResults(session), readMyStats(session)]);
+    const next = statsFromResults(results, new Date().toISOString());
+    if (prev && sameStats(prev, next)) return prev;
+    await writeStats(session, next);
+    return next;
+  };
+  const done = statsQueue.then(run, run);
+  statsQueue = done.catch(() => {});
+  return done;
+}
+
+/**
+ * Persist a completed game: write the immutable result (a no-op when it is
+ * already there), then rebuild stats from every result.
  */
 export async function recordCompletedGame(
   session: Session,
   result: GameResult,
 ): Promise<StatsRecord> {
-  const created = await writeResult(session, result);
-  const prev = await readMyStats(session);
-  if (!created && prev) return prev; // already recorded; leave stats untouched
-  const next = computeNextStats(prev, result, new Date().toISOString());
-  await writeStats(session, next);
-  return next;
-}
-
-/**
- * Create the declaration/stats record on first sign-in even before any game, so
- * the account is discoverable as an AT Mot player. No-op if it already exists.
- */
-export async function ensureDeclaration(session: Session): Promise<void> {
-  const existing = await readMyStats(session);
-  if (existing) return;
-  await writeStats(session, {
-    $type: 'bzh.herve.atmot.stats',
-    byLang: [],
-    updatedAt: new Date().toISOString(),
-  });
+  await writeResult(session, result);
+  return syncStats(session);
 }
 
 /** Parse an at:// URI into its components. */
