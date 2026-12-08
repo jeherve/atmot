@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeNextStats, statsForLang, type StatsRecord } from '../src/engine/stats.js';
+import { computeNextStats, statsForLang, statsFromResults, type StatsRecord } from '../src/engine/stats.js';
 import type { GameResult } from '../src/engine/types.js';
 
 function game(lang: 'en' | 'fr', puzzleNumber: number, solved: boolean, guessCount?: number): GameResult {
@@ -68,5 +68,44 @@ describe('computeNextStats', () => {
     expect(en.currentStreak).toBe(1);
     expect(en.gamesPlayed).toBe(2);
     expect(en.gamesWon).toBe(2);
+  });
+});
+
+describe('statsFromResults', () => {
+  // listRecords returns results by record key, and keys sort as text
+  // (`en-10` before `en-9`), so streaks only come out right when the results
+  // are put back in puzzle order. A result saved by a tile host counts the same
+  // as one the site wrote.
+  it('rebuilds streaks and totals from results in record-key order', () => {
+    const s = statsFromResults(
+      [
+        { lang: 'en', puzzleNumber: 10, solved: true, guessCount: 3 },
+        { lang: 'en', puzzleNumber: 11, solved: true, guessCount: 4 },
+        { lang: 'en', puzzleNumber: 7, solved: false },
+        { lang: 'en', puzzleNumber: 8, solved: true, guessCount: 3 },
+        { lang: 'en', puzzleNumber: 9, solved: true, guessCount: 5 },
+        { lang: 'en', puzzleNumber: 9, solved: true, guessCount: 5 }, // a second copy
+      ],
+      T,
+    );
+    expect(s).toStrictEqual({
+      $type: 'bzh.herve.atmot.stats',
+      byLang: [
+        {
+          lang: 'en',
+          currentStreak: 4,
+          maxStreak: 4,
+          gamesPlayed: 5,
+          gamesWon: 4,
+          lastPuzzleNumber: 11,
+          guessDistribution: [
+            { guesses: 3, count: 2 },
+            { guesses: 4, count: 1 },
+            { guesses: 5, count: 1 },
+          ],
+        },
+      ],
+      updatedAt: T,
+    });
   });
 });

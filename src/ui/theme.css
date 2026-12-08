@@ -246,7 +246,8 @@ header.bar {
 .btn.primary:hover {
   filter: brightness(1.05);
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }

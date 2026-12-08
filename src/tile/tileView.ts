@@ -5,8 +5,10 @@
  * on every load (https://dasl.ing/tiles.html). So this view keeps only what
  * works offline: today's puzzle, the board, the keyboard and the share grid.
  * Saving results, the leaderboard and posting from the player's own repo all
- * need OAuth and the network, and stay on the full site. Links out of the tile
- * are plain anchors, which the tile runtime hands to its host to open.
+ * need OAuth and the network, and stay on the full site. A host that can save
+ * for the tile writes the finished game to the player's account instead
+ * (./hostSave.ts). Links out of the tile are plain anchors, which the tile
+ * runtime hands to its host to open.
  */
 import { ORIGIN, WORD_LENGTH, puzzleNumberFor, type Lang } from '../config.js';
 import { t } from '../i18n.js';
@@ -14,6 +16,7 @@ import { isAllowedGuess, accentedForm } from '../engine/words.js';
 import { buildShareText, composeIntentUrl } from '../engine/share.js';
 import { loadGame, applyGuess, isFinished, toGameResult, type GameState } from '../state/game.js';
 import { el, mount, isEditableTarget } from '../ui/dom.js';
+import { connectHost } from './hostSave.js';
 import { toast } from '../ui/toast.js';
 import { renderHeader } from '../ui/header.js';
 import { renderBoard } from '../ui/board.js';
@@ -52,6 +55,8 @@ export function renderTileView(root: HTMLElement, initialLang: Lang): void {
   let animateRow = -1;
   let puzzleNumber = 0;
   const main = el('main', {});
+  let saveSlot: HTMLElement | null = null;
+  const host = connectHost(() => renderSaveCard());
 
   function start(): void {
     stopCountdown();
@@ -148,16 +153,52 @@ export function renderTileView(root: HTMLElement, initialLang: Lang): void {
         ),
       ),
     );
-    card.append(
-      el(
-        'div',
-        { class: 'card', style: 'margin-top:14px;text-align:left' },
-        el('p', { class: 'muted', style: 'margin:0 0 10px' }, s.tileFullGame),
-        el('a', { class: 'btn', href: ORIGIN, rel: 'noopener noreferrer' }, s.tileOpenSite),
-      ),
-    );
+    saveSlot = el('div', { ariaLive: 'polite' });
+    card.append(saveSlot);
+    renderSaveCard();
     card.append(renderCountdown(ctx.lang));
     return card;
+  }
+
+  /** Save the game through the host when it can, or point to the full site. */
+  function renderSaveCard(): void {
+    if (!saveSlot || !isFinished(state)) return;
+    const s = t(ctx.lang);
+    const status = host.status(ctx.lang, puzzleNumber);
+    const text = (copy: string, muted = false): HTMLElement =>
+      el('p', { class: muted ? 'muted' : '', style: 'margin:0 0 10px' }, copy);
+    const site = el('a', { class: 'btn', href: ORIGIN, rel: 'noopener noreferrer' }, s.tileOpenSite);
+    // While a save is under way the button stays focusable (aria-disabled, not
+    // disabled), so keyboard focus is not dropped as the card changes.
+    const saveButton = (label: string, enabled: boolean): HTMLElement => {
+      const button = el('button', { class: 'btn primary', type: 'button' }, label);
+      if (enabled) button.addEventListener('click', () => host.save(toGameResult(state)));
+      else button.setAttribute('aria-disabled', 'true');
+      return button;
+    };
+
+    let children: Node[];
+    if (status.phase === 'saved') {
+      children = [text(s.tileSaved), text(s.tileSavedNext, true), site];
+    } else if (status.phase === 'failed' && status.error === 'not-allowed') {
+      children = [text(s.tileSaveNotAllowed), text(s.tileFullGame, true), site];
+    } else if (status.phase === 'failed') {
+      const why = status.error === 'declined' ? s.tileSaveDeclined : s.tileSaveFailed;
+      children = [text(why), saveButton(s.tileSaveRetry, true)];
+    } else if (status.phase === 'asking') {
+      children = [text(s.tileSaveIntro, true), saveButton(s.tileSaveAsking, false)];
+    } else if (status.phase === 'sent' || status.phase === 'saving') {
+      children = [text(s.tileSaveIntro, true), saveButton(s.tileSaving, false)];
+    } else if (host.canSave) {
+      children = [text(s.tileSaveIntro, true), saveButton(s.tileSave, true)];
+    } else {
+      children = [text(s.tileFullGame, true), site];
+    }
+
+    // The card is rebuilt on every change: keep focus in it for keyboard users.
+    const hadFocus = saveSlot.contains(document.activeElement);
+    mount(saveSlot, el('div', { class: 'card', style: 'margin-top:14px;text-align:left' }, ...children));
+    if (hadFocus) saveSlot.querySelector<HTMLElement>('button, a')?.focus();
   }
 
   function renderContent(): void {

@@ -75,7 +75,7 @@ export function renderPlayView(ctx: Ctx, root: HTMLElement): void {
     const settle = settleMs > 0 ? new Promise((r) => setTimeout(r, settleMs)) : Promise.resolve();
     try {
       const stats = await recordCompletedGame(ctx.session, result);
-      statsCache.set(ctx.lang, stats);
+      if (stats) statsCache.set(ctx.lang, stats);
       await settle; // let the reveal play out before rebuilding the board
       toast(t(ctx.lang).savedToPds);
     } catch (err) {

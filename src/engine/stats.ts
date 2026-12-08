@@ -1,4 +1,4 @@
-import { MAX_GUESSES, type Lang } from '../config.js';
+import { MAX_GUESSES, isLang, type Lang } from '../config.js';
 import type { GameResult } from './types.js';
 
 /** A bucket of the winning-guess-count histogram. */
@@ -97,4 +97,61 @@ export function computeNextStats(
 /** Convenience accessor. */
 export function statsForLang(stats: StatsRecord | null, lang: Lang): LangStats | undefined {
   return stats?.byLang.find((b) => b.lang === lang);
+}
+
+/** The fields of a `bzh.herve.atmot.result` record that stats are built from. */
+export interface ResultSummary {
+  lang: string;
+  puzzleNumber: number;
+  solved: boolean;
+  guessCount?: number;
+}
+
+/**
+ * Stats rebuilt from every result record the player holds, in puzzle order.
+ *
+ * Results can be written by more than this site: a Web Tile host saves them on
+ * the player's behalf (DECISIONS.md #25) and never touches the stats record. So
+ * stats are derived from the results rather than advanced one game at a time;
+ * whichever app wrote a result, it counts. A result for an unknown language, or
+ * a second one for the same puzzle, is ignored.
+ */
+export function statsFromResults(results: readonly ResultSummary[], updatedAt: string): StatsRecord {
+  const seen = new Set<string>();
+  const ordered = results
+    .filter((r) => isLang(r.lang))
+    .filter((r) => {
+      const key = `${r.lang}-${r.puzzleNumber}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.puzzleNumber - b.puzzleNumber);
+
+  let stats: StatsRecord = { $type: 'bzh.herve.atmot.stats', byLang: [], updatedAt };
+  for (const r of ordered) {
+    const game: GameResult = { lang: r.lang as Lang, puzzleNumber: r.puzzleNumber, solved: r.solved, rows: [] };
+    if (r.solved && r.guessCount != null) game.guessCount = r.guessCount;
+    stats = computeNextStats(stats, game, updatedAt);
+  }
+  return stats;
+}
+
+/** True when two stats records hold the same numbers (`updatedAt` aside). */
+export function sameStats(a: StatsRecord, b: StatsRecord): boolean {
+  const canon = (s: StatsRecord): string =>
+    JSON.stringify(
+      [...s.byLang]
+        .sort((x, y) => x.lang.localeCompare(y.lang))
+        .map((l) => [
+          l.lang,
+          l.currentStreak,
+          l.maxStreak,
+          l.gamesPlayed,
+          l.gamesWon,
+          l.lastPuzzleNumber,
+          [...l.guessDistribution].sort((x, y) => x.guesses - y.guesses).map((g) => [g.guesses, g.count]),
+        ]),
+    );
+  return canon(a) === canon(b);
 }

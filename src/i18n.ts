@@ -52,9 +52,22 @@ interface Strings {
   copyBlocked: string;
   /** Opens the Bluesky composer prefilled with the share text (tile build). */
   postToBluesky: string;
-  /** Tile build: points to the full site, where results are saved. */
+  /** Tile build, no host can save: the game is not kept, the full site keeps it. */
   tileFullGame: string;
   tileOpenSite: string;
+  /** Tile build, the host can save the result to the player's account. */
+  tileSaveIntro: string;
+  tileSave: string;
+  tileSaving: string;
+  /** The host is asking the player whether to save. */
+  tileSaveAsking: string;
+  tileSaved: string;
+  /** After a save: the streak and leaderboard are on the full site. */
+  tileSavedNext: string;
+  tileSaveDeclined: string;
+  tileSaveNotAllowed: string;
+  tileSaveFailed: string;
+  tileSaveRetry: string;
   savedToPds: string;
   savingToPds: string;
   /** Prefix for a failed result write; the PDS's own reason is appended. */
@@ -131,8 +144,18 @@ const EN: Strings = {
   copied: 'Copied ✓',
   copyBlocked: 'Copying is blocked here. Select the grid to copy it.',
   postToBluesky: 'Post on Bluesky',
-  tileFullGame: 'Sign in on the full site to save your streak and see today’s leaderboard.',
+  tileFullGame: 'Games played here aren’t saved. Play on the full site to keep your streak and see today’s leaderboard.',
   tileOpenSite: 'Open atmot.herve.bzh',
+  tileSaveIntro: 'Save this game to your account to keep your streak.',
+  tileSave: 'Save to my account',
+  tileSaving: 'Saving…',
+  tileSaveAsking: 'Waiting for your go-ahead…',
+  tileSaved: 'Saved to your account ✓',
+  tileSavedNext: 'Your streak and today’s leaderboard are on the full site.',
+  tileSaveDeclined: 'Not saved.',
+  tileSaveNotAllowed: 'This app can’t save AT Mot games.',
+  tileSaveFailed: 'This game couldn’t be saved.',
+  tileSaveRetry: 'Try again',
   savedToPds: 'Saved to your PDS ✓',
   savingToPds: 'Saving to your PDS…',
   saveFailed: 'Your PDS refused to save this result —',
@@ -206,8 +229,18 @@ const FR: Strings = {
   copied: 'Copié ✓',
   copyBlocked: 'La copie est bloquée ici. Sélectionnez la grille pour la copier.',
   postToBluesky: 'Publier sur Bluesky',
-  tileFullGame: 'Connectez-vous sur le site complet pour enregistrer votre série et voir le classement du jour.',
+  tileFullGame: 'Les parties jouées ici ne sont pas enregistrées. Jouez sur le site complet pour garder votre série et voir le classement du jour.',
   tileOpenSite: 'Ouvrir atmot.herve.bzh',
+  tileSaveIntro: 'Enregistrez cette partie sur votre compte pour garder votre série.',
+  tileSave: 'Enregistrer sur mon compte',
+  tileSaving: 'Enregistrement…',
+  tileSaveAsking: 'En attente de votre accord…',
+  tileSaved: 'Enregistrée sur votre compte ✓',
+  tileSavedNext: 'Votre série et le classement du jour sont sur le site complet.',
+  tileSaveDeclined: 'Partie non enregistrée.',
+  tileSaveNotAllowed: 'Cette application ne peut pas enregistrer les parties d’AT Mot.',
+  tileSaveFailed: 'Impossible d’enregistrer cette partie.',
+  tileSaveRetry: 'Réessayer',
   savedToPds: 'Enregistré sur votre PDS ✓',
   savingToPds: 'Enregistrement sur votre PDS…',
   saveFailed: 'Votre PDS a refusé d’enregistrer ce résultat —',
