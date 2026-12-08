@@ -200,6 +200,8 @@ export async function listMyResults(session: Session): Promise<ResultRecord[]> {
 }
 
 let statsQueue: Promise<unknown> = Promise.resolve();
+/** The latest rebuild, reused when nothing has been written since. */
+let lastSync: { did: string; stats: Promise<StatsRecord> } | null = null;
 
 /**
  * Rebuild the stats record from the player's results, and write it when it
@@ -220,19 +222,34 @@ export function syncStats(session: Session): Promise<StatsRecord> {
   };
   const done = statsQueue.then(run, run);
   statsQueue = done.catch(() => {});
+  lastSync = { did: session.did, stats: done };
+  done.catch(() => {
+    if (lastSync?.stats === done) lastSync = null;
+  });
   return done;
 }
 
 /**
- * Persist a completed game: write the immutable result (a no-op when it is
- * already there), then rebuild stats from every result.
+ * Persist a completed game: write the immutable result, then rebuild stats
+ * from every result. Returns the stats, or null when the result is saved but
+ * the rebuild failed: the game is not lost, and the next sign-in rebuilds them.
+ * Throws only when the result itself could not be written.
+ *
+ * A result that was already there (a finished game reopened) reuses this
+ * session's last rebuild rather than listing every result again.
  */
 export async function recordCompletedGame(
   session: Session,
   result: GameResult,
-): Promise<StatsRecord> {
-  await writeResult(session, result);
-  return syncStats(session);
+): Promise<StatsRecord | null> {
+  const created = await writeResult(session, result);
+  const stats = !created && lastSync?.did === session.did ? lastSync.stats : syncStats(session);
+  try {
+    return await stats;
+  } catch (err) {
+    console.error('[atmot] the result is saved, but stats could not be rebuilt', err);
+    return null;
+  }
 }
 
 /** Parse an at:// URI into its components. */

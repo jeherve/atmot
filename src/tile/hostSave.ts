@@ -62,7 +62,7 @@ export function applyHostMessage(state: HostState, msg: unknown): HostState | nu
   }
 
   if (typeof m.id !== 'string') return null;
-  const current = state.saves[m.id];
+  const current = Object.hasOwn(state.saves, m.id) ? state.saves[m.id] : undefined;
   if (!current || current.phase === 'idle' || current.phase === 'saved') return null;
 
   let next: SaveStatus | null = null;

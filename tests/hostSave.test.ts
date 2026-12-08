@@ -9,7 +9,13 @@ describe('applyHostMessage', () => {
   it.each([
     ['offers to save result records', { kind: 'can-save', collections: ['bzh.herve.atmot.result'] }, { ...waiting, canSave: true }],
     ['offers to save something else', { kind: 'can-save', collections: ['social.mu.advent.door'] }, null],
+    [
+      'is asking the player',
+      { kind: 'write-record-status', id: 'en-42', state: 'asking' },
+      { canSave: false, saves: { 'en-42': { phase: 'asking' } } },
+    ],
     ['answers a save the tile never asked for', { kind: 'write-record-result', id: 'fr-42', ok: true }, null],
+    ['answers for a built-in property name', { kind: 'write-record-result', id: 'toString', ok: true }, null],
     [
       'saves, naming a handle that is not one',
       { kind: 'write-record-result', id: 'en-42', ok: true, handle: '<img src=x>' },
